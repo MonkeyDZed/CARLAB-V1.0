@@ -1,0 +1,96 @@
+/**
+ * Types et constantes du domaine CARLAB.
+ * Extraits de carlab-atelier.html (branche Dev-V2) sans changer la logique.
+ */
+
+export const STATUSES = ["En cours", "Terminé", "Payé", "Partiellement payé"] as const;
+export type OrderStatus = (typeof STATUSES)[number];
+
+/** Part du tarif journalier apprenti retirée au mécanicien associé. */
+export const SPLIT = 0.5;
+
+/** Version du schéma de données (ne jamais reset les données utilisateur). */
+export const DATA_VERSION = "3";
+
+/** Clé localStorage historique (gardée pour l'import direct de l'ancien HTML). */
+export const STORAGE_KEY = "carlab_v1";
+
+export interface Order {
+  id: string;
+  date: string;
+  plate: string;
+  vehicle: string;
+  client: string;
+  type: string;
+  price: number;
+  mechId: string;
+  rate: number;
+  status: OrderStatus;
+  amountPaid: number;
+  /** Date d'encaissement (utilisée par la trésorerie si renseignée). */
+  paidDate?: string;
+}
+
+export interface Mechanic {
+  id: string;
+  name: string;
+  rate: number;
+}
+
+export interface Apprentice {
+  id: string;
+  name: string;
+  daily: number;
+  mechId: string;
+}
+
+export interface Payout {
+  id: string;
+  mechId?: string;
+  apprId?: string;
+  amount: number;
+  date: string;
+  note: string;
+}
+
+export interface Day {
+  id: string;
+  apprId: string;
+  date: string;
+  rate: number;
+  mechId: string;
+  mechPart: number;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+export interface Vehicle {
+  id: string;
+  plate: string;
+  model: string;
+  clientId: string;
+}
+
+export interface AppState {
+  mechanics: Mechanic[];
+  orders: Order[];
+  payouts: Payout[];
+  apprentices: Apprentice[];
+  days: Day[];
+  clients: Client[];
+  vehicles: Vehicle[];
+}
+
+export const emptyState = (): AppState => ({
+  mechanics: [],
+  orders: [],
+  payouts: [],
+  apprentices: [],
+  days: [],
+  clients: [],
+  vehicles: [],
+});
