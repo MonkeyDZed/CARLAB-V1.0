@@ -25,3 +25,6 @@ carlab-backup-*.json
 node_modules/
 dist/
 build/
+
+# Base de données locale (jamais commitée)
+data/
