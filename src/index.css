@@ -1,7 +1,327 @@
-:root {
-  color-scheme: light dark;
+@import "tailwindcss";
+
+/* Design tokens CARLAB (repris du thème d'origine : carlab-atelier.html) */
+@theme {
+  --color-background: #16161a;
+  --color-surface: #1f1f25;
+  --color-surface-2: #2a2a32;
+  --color-line: #383841;
+  --color-ink: #ece9e6;
+  --color-muted: #a0a0aa;
+  --color-brand: #d92d2d;
+  --color-ok: #4fbf8a;
+  --color-warn: #e0a43a;
+  --font-sans: "Bahnschrift", "Segoe UI", system-ui, sans-serif;
 }
 
-body {
-  margin: 0;
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply m-0 flex min-h-screen bg-background font-sans text-ink;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  input,
+  select {
+    @apply min-w-0 rounded-md border border-line bg-background px-2.5 py-[9px] text-ink;
+    font: inherit;
+  }
+
+  input:focus,
+  select:focus,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 1px;
+  }
+
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* ---------- Navigation ---------- */
+  nav {
+    @apply flex w-[215px] shrink-0 flex-col gap-1 border-r border-line bg-surface px-3.5 py-6;
+  }
+  .logo {
+    @apply mx-2.5 mb-[26px] mt-0 text-[28px] font-bold tracking-[0.5px];
+  }
+  .logo b {
+    @apply text-brand;
+  }
+  nav button,
+  nav a.btn-nav {
+    @apply block cursor-pointer rounded-md border-0 border-l-[3px] border-l-transparent bg-transparent px-3 py-2.5 text-left text-muted no-underline;
+  }
+  nav button:hover,
+  nav a.btn-nav:hover {
+    @apply bg-surface-2 text-ink;
+  }
+  nav button.on {
+    @apply border-l-brand bg-surface-2 text-ink;
+  }
+  nav .sp {
+    @apply flex-1;
+  }
+  nav .sm {
+    @apply text-[13px];
+  }
+
+  main {
+    @apply min-w-0 max-w-[1180px] flex-1 px-[34px] py-7;
+  }
+
+  h1 {
+    @apply mb-5 mt-0 text-[26px];
+  }
+  h2 {
+    @apply mb-3.5 mt-0 text-[17px];
+  }
+  h2 + .card {
+    @apply mt-0;
+  }
+  .small {
+    @apply text-xs font-normal;
+  }
+
+  /* ---------- Cartes / formulaires ---------- */
+  .card {
+    @apply mb-[22px] rounded-lg border border-line bg-surface p-[18px];
+  }
+  .card-head {
+    @apply mb-3.5 flex flex-wrap items-center justify-between gap-3;
+  }
+  .card-head h2 {
+    @apply m-0;
+  }
+  .grid {
+    @apply mb-3.5 grid grid-cols-4 gap-3;
+  }
+  .field {
+    @apply flex flex-col gap-[5px] text-[13px] text-muted;
+  }
+  .field-wide {
+    @apply col-span-2;
+  }
+
+  button.btn {
+    @apply cursor-pointer rounded-md border border-line bg-surface-2 px-3.5 py-2 text-ink;
+  }
+  button.btn:hover {
+    @apply border-muted;
+  }
+  button.btn-primary {
+    @apply border-brand bg-brand font-semibold text-white;
+  }
+  button.btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  button.btn-danger {
+    @apply border border-brand bg-transparent text-brand;
+  }
+  button.btn-ghost {
+    @apply border-transparent bg-transparent text-muted;
+  }
+  button.lnk {
+    @apply cursor-pointer border-0 bg-transparent px-1.5 py-1 text-muted;
+  }
+  button.lnk:hover {
+    @apply text-brand;
+  }
+  button.lnk.pri {
+    @apply text-brand;
+  }
+  .self-end {
+    @apply self-end;
+  }
+  .row {
+    @apply flex flex-wrap items-center gap-2.5;
+  }
+  .chips {
+    @apply mb-3 flex flex-wrap gap-2;
+  }
+  .chips button {
+    @apply cursor-pointer rounded-md border border-line bg-surface-2 px-3 py-1.5 text-[13px] text-ink;
+  }
+  .chips button.on {
+    @apply border-brand text-brand;
+  }
+
+  /* ---------- Tables ---------- */
+  .table-wrap {
+    @apply mb-[22px] overflow-x-auto;
+  }
+  table {
+    @apply w-full border-collapse;
+  }
+  th {
+    @apply whitespace-nowrap border-b border-line px-2.5 py-2 text-left text-[13px] font-semibold text-muted;
+  }
+  td {
+    @apply border-b border-line px-2.5 py-2.5 align-middle;
+  }
+  td.n,
+  th.n {
+    @apply whitespace-nowrap text-right tabular-nums;
+  }
+  td small {
+    @apply block text-muted;
+  }
+  td select {
+    @apply px-2 py-[5px];
+  }
+  .input-sm {
+    @apply w-[140px] px-2 py-1.5;
+  }
+
+  /* ---------- KPI / stats ---------- */
+  .kpis {
+    @apply mb-[22px] grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3.5;
+  }
+  .kpi {
+    @apply rounded-lg border border-line bg-surface p-4;
+  }
+  .kpi span {
+    @apply text-[13px] text-muted;
+  }
+  .kpi b {
+    @apply mt-1 block text-[22px] tabular-nums;
+  }
+  .kpi small {
+    @apply text-xs text-muted;
+  }
+  .kpi-big {
+    @apply border-brand;
+  }
+  .stats-grid {
+    @apply mt-1 grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-4;
+  }
+  .stats-grid .card {
+    @apply mb-0;
+  }
+  .stats-grid .card:first-child {
+    @apply col-span-full;
+  }
+  .chart-wrap {
+    @apply relative h-[280px];
+  }
+  .chart-wrap.small {
+    @apply h-[240px];
+  }
+
+  /* ---------- Utilitaires ---------- */
+  .ok {
+    @apply text-ok;
+  }
+  .wa {
+    @apply text-warn;
+  }
+  .mu {
+    @apply text-muted;
+  }
+  .empty {
+    @apply px-1 py-[18px] text-muted;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay {
+    @apply fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 p-5;
+  }
+  .modal-overlay.open {
+    @apply flex;
+  }
+  .modal {
+    @apply max-h-[90vh] w-full max-w-[440px] overflow-y-auto rounded-lg border border-line bg-surface p-5 text-ink;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  .modal h2 {
+    @apply mb-2.5 mt-0 text-[18px];
+  }
+  .modal .field {
+    @apply mb-2.5;
+  }
+  .modal .field input {
+    @apply w-full;
+  }
+  .modal .row {
+    @apply mt-3.5;
+  }
+  .pm-summary {
+    @apply mb-3;
+  }
+  .pm-summary td {
+    @apply border-b border-line px-0 py-1;
+  }
+  .pm-reste {
+    @apply mb-0 mt-2 text-[15px] font-bold;
+  }
+
+  /* ---------- Toasts ---------- */
+  .toasts {
+    @apply fixed bottom-5 right-5 z-[80] flex flex-col gap-2;
+  }
+  .toast {
+    @apply max-w-[360px] rounded-md border border-l-[3px] border-line border-l-ok bg-surface-2 px-3.5 py-2.5;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .toast.err {
+    @apply border-l-brand;
+  }
+
+  /* ---------- Etat de sauvegarde / boot ---------- */
+  .backup-dot {
+    @apply inline-block h-2 w-2 self-center rounded-full border border-[#333] align-middle;
+  }
+  .backup-dot.on {
+    @apply bg-ok;
+    box-shadow: 0 0 6px var(--color-ok);
+  }
+  .backup-dot.err {
+    @apply bg-brand;
+    box-shadow: 0 0 6px var(--color-brand);
+  }
+  .boot-error {
+    @apply p-10;
+  }
+  .boot-error code {
+    @apply rounded bg-surface-2 px-1.5 py-0.5;
+  }
+}
+
+@media (max-width: 900px) {
+  body {
+    @apply flex-col;
+  }
+  nav {
+    @apply w-auto flex-row flex-wrap border-b border-r-0 p-3;
+  }
+  nav .sp {
+    @apply hidden;
+  }
+  .logo {
+    @apply mr-3.5;
+  }
+  .grid,
+  .kpis {
+    @apply grid-cols-2;
+  }
+  main {
+    @apply p-[18px];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
