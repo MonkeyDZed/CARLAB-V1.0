@@ -13,7 +13,6 @@ export function TeamPage() {
   const [aDaily, setADaily] = useState("1000");
   const [dAppr, setDAppr] = useState("");
   const [dDate, setDDate] = useState(today());
-  const [dMech, setDMech] = useState("default");
 
   const mechName = (id: string) => state.mechanics.find((m) => m.id === id)?.name ?? "–";
   const apprName = (id: string) => state.apprentices.find((a) => a.id === id)?.name ?? "–";
@@ -104,7 +103,7 @@ export function TeamPage() {
     }
   };
 
-  const pointDay = (apprId: string, date: string, mechChoice: string) => {
+  const pointDay = (apprId: string, date: string) => {
     const x = state.apprentices.find((a) => a.id === apprId);
     if (!x) return;
     if (state.days.some((d) => d.apprId === apprId && d.date === date)) {
@@ -114,9 +113,8 @@ export function TeamPage() {
     update((draft) => {
       const a = draft.apprentices.find((y) => y.id === apprId);
       if (!a) return;
-      const mid = mechChoice === "default" ? a.mechId || "" : mechChoice;
-      const m2 = draft.mechanics.some((m) => m.id === mid) ? mid : "";
-      // mechId = information (avec qui l'apprenti a travaillé) ; l'atelier paie 100 % du salaire.
+      const m2 = draft.mechanics.some((m) => m.id === a.mechId) ? a.mechId : "";
+      // mechId = information seulement ; l'atelier paie 100 % du salaire de l'apprenti.
       draft.days.push({ id: defaultIdGen(), apprId, date, rate: a.daily, mechId: m2, mechPart: 0 });
     });
     toast(`Journée pointée : ${x.name} · ${date}.`);
@@ -245,7 +243,7 @@ export function TeamPage() {
                       </select>
                     </td>
                     <td className="n">
-                      <button className="lnk" onClick={() => pointDay(a.id, today(), "default")}>
+                      <button className="lnk" onClick={() => pointDay(a.id, today())}>
                         Présent aujourd'hui
                       </button>
                       <button className="lnk" onClick={() => changeDaily(a.id)}>
@@ -279,18 +277,7 @@ export function TeamPage() {
               <Field label="Date">
                 <input type="date" value={dDate} onChange={(e) => setDDate(e.target.value)} />
               </Field>
-              <Field label="Avec le mécanicien (info)">
-                <select value={dMech} onChange={(e) => setDMech(e.target.value)}>
-                  <option value="default">Celui de l'apprenti</option>
-                  {state.mechanics.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                  <option value="">Aucun (l'atelier paie tout)</option>
-                </select>
-              </Field>
-              <Button variant="primary" className="self-end" onClick={() => pointDay(dAppr || state.apprentices[0]?.id || "", dDate || today(), dMech)}>
+              <Button variant="primary" className="self-end" onClick={() => pointDay(dAppr || state.apprentices[0]?.id || "", dDate || today())}>
                 Ajouter la journée
               </Button>
             </div>
