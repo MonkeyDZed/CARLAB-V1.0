@@ -76,6 +76,7 @@ export function Modal({
   title,
   onClose,
   drawer = false,
+  wide = false,
   children,
 }: {
   open: boolean;
@@ -83,6 +84,8 @@ export function Modal({
   onClose: () => void;
   /** Variante panneau latéral (tiroir) à droite. */
   drawer?: boolean;
+  /** Modale élargie (listes, tableaux). */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -156,7 +159,7 @@ export function Modal({
     >
       <div
         ref={panelRef}
-        className={`modal ${drawer ? "drawer" : ""}`}
+        className={`modal ${drawer ? "drawer" : ""} ${wide ? "wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

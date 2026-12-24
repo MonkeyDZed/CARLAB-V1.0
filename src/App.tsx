@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { normalizeImport } from "./domain/migrate";
 import { emptyState } from "./domain/types";
 import { exportUrl } from "./ui/api";
+import { BackupsModal } from "./ui/components/BackupsModal";
 import { Icon } from "./ui/components/icons";
 import { CashPage } from "./ui/pages/CashPage";
 import { DashboardPage } from "./ui/pages/DashboardPage";
@@ -17,6 +18,7 @@ function Shell() {
   const { ready, loadError, status, update, toast } = useStore();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [editId, setEditId] = useState<string | null>(null);
+  const [backupsOpen, setBackupsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -61,7 +63,8 @@ function Shell() {
       <div className="boot-error">
         <h1>CARLAB Atelier</h1>
         <p>
-          Impossible de joindre l'API ({loadError}). Lance l'application avec <code>npm run dev</code>.
+          Impossible de joindre l'API ({loadError}). Lance l'application avec <code>npm run dev</code> ou{" "}
+          <code>npm start</code>.
         </p>
       </div>
     );
@@ -106,6 +109,15 @@ function Shell() {
         ))}
         <div className="sp" />
         <div className="nav-sep" aria-hidden="true" />
+        <button
+          type="button"
+          className="sm"
+          title="Sauvegardes de la base"
+          onClick={() => setBackupsOpen(true)}
+        >
+          <Icon name="archive" className="icon nav-icon" />
+          <span>Sauvegardes</span>
+        </button>
         <a className="btn-nav sm" href={exportUrl} title="Télécharger une sauvegarde JSON">
           <Icon name="download" className="icon nav-icon" />
           <span>Exporter</span>
@@ -165,6 +177,7 @@ function Shell() {
         {tab === "cash" && <CashPage />}
         {tab === "stats" && <StatsPage />}
       </main>
+      <BackupsModal open={backupsOpen} onClose={() => setBackupsOpen(false)} />
     </>
   );
 }

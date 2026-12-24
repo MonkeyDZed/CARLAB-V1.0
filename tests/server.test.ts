@@ -82,6 +82,8 @@ describe("couche SQLite", () => {
       old.exec(
         "INSERT INTO payouts (id, mech_id, appr_id, amount, date, note) VALUES ('old', 'm1', '', 500, '2026-12-01', 'Ancien')"
       );
+      // Base créée par l'ancienne version : aucune migration numérotée encore appliquée.
+      old.exec("PRAGMA user_version = 0");
       old.close();
 
       const migrated = openDatabase(file);

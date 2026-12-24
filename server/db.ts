@@ -1,8 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import type { AppState, OrderStatus } from "../src/domain/types";
 import { DATA_VERSION, emptyState } from "../src/domain/types";
+import { backupsDirFor } from "./paths";
 
 export type DB = DatabaseSync;
 
@@ -18,19 +19,105 @@ CREATE TABLE IF NOT EXISTS clients (id TEXT PRIMARY KEY, name TEXT NOT NULL, pho
 CREATE TABLE IF NOT EXISTS vehicles (id TEXT PRIMARY KEY, plate TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', client_id TEXT NOT NULL DEFAULT '');
 `;
 
+/** Version de structure SQLite (PRAGMA user_version), distincte de DATA_VERSION (format JSON). */
+export const SCHEMA_VERSION = 1;
+
+interface Migration {
+  version: number;
+  description: string;
+  up: (db: DB) => void;
+}
+
+const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    description: "schéma complet (dont acomptes: payouts.kind et table imputations)",
+    up: (db) => {
+      db.exec(SCHEMA);
+      // Bases créées avant l'ajout de `kind` : la table existe déjà sans la colonne.
+      const payoutCols = db.prepare("PRAGMA table_info(payouts)").all() as unknown as { name: string }[];
+      if (!payoutCols.some((c) => c.name === "kind")) {
+        db.exec("ALTER TABLE payouts ADD COLUMN kind TEXT NOT NULL DEFAULT 'versement'");
+      }
+    },
+  },
+];
+
 const COLLECTIONS = ["mechanics", "apprentices", "orders", "payouts", "imputations", "days", "clients", "vehicles"] as const;
 
-export function openDatabase(path: string): DB {
+export interface OpenOptions {
+  /** Dossier des sauvegardes (par défaut: <dossier de la base>/backups). */
+  backupsDir?: string;
+  /** Désactive le contrôle d'intégrité au démarrage (tests uniquement). */
+  skipIntegrityCheck?: boolean;
+}
+
+export function openDatabase(path: string, options: OpenOptions = {}): DB {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  if (path !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
-  db.exec(SCHEMA);
-  // Migration douce des bases existantes (colonne kind ajoutée aux versements).
-  const payoutCols = db.prepare("PRAGMA table_info(payouts)").all() as unknown as { name: string }[];
-  if (!payoutCols.some((c) => c.name === "kind")) {
-    db.exec("ALTER TABLE payouts ADD COLUMN kind TEXT NOT NULL DEFAULT 'versement'");
+  db.exec("PRAGMA busy_timeout = 5000;");
+  if (path !== ":memory:") {
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA synchronous = NORMAL;");
+  }
+  migrate(db, path, options);
+  if (!options.skipIntegrityCheck) {
+    const check = checkIntegrity(db);
+    if (!check.ok) {
+      db.close();
+      throw new Error(`Base SQLite corrompue : ${check.messages.join(" ; ")}`);
+    }
   }
   return db;
+}
+
+function hasUserTables(db: DB): boolean {
+  const row = db
+    .prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+    .get() as { n: number };
+  return row.n > 0;
+}
+
+function migrate(db: DB, path: string, options: OpenOptions): void {
+  const current = (db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+  if (current >= SCHEMA_VERSION) return;
+
+  // Base existante (ancienne version sans user_version) : sauvegarde avant toute migration.
+  if (current === 0 && path !== ":memory:" && hasUserTables(db)) {
+    const dir = options.backupsDir ?? backupsDirFor(path);
+    const target = join(dir, `carlab-pre-migration-${new Date().toISOString().replace(/[:.]/g, "-")}.db`);
+    try {
+      vacuumInto(db, target);
+    } catch (e) {
+      throw new Error(`Sauvegarde préalable à la migration impossible (${target}) : ${(e as Error).message}`);
+    }
+  }
+
+  for (const migration of MIGRATIONS) {
+    if (migration.version <= current) continue;
+    db.exec("BEGIN");
+    try {
+      migration.up(db);
+      db.exec(`PRAGMA user_version = ${migration.version}`);
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+}
+
+/** Contrôle d'intégrité SQLite (PRAGMA integrity_check). */
+export function checkIntegrity(db: DB): { ok: boolean; messages: string[] } {
+  const rows = db.prepare("PRAGMA integrity_check").all() as unknown as Record<string, string>[];
+  const messages = rows.map((r) => String(Object.values(r)[0] ?? ""));
+  return { ok: messages.length === 1 && messages[0] === "ok", messages };
+}
+
+/** Copie cohérente de la base vers un fichier (échappe les apostrophes du chemin). */
+export function vacuumInto(db: DB, targetPath: string): void {
+  mkdirSync(dirname(targetPath), { recursive: true });
+  db.exec(`VACUUM INTO '${targetPath.replace(/'/g, "''")}'`);
 }
 
 export function getMeta(db: DB, key: string): string | null {

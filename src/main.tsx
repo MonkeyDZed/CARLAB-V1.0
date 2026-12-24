@@ -8,3 +8,12 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>
 );
+
+// PWA : le service worker n'est enregistré qu'en production (build servi par Hono).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((e: unknown) => {
+      console.warn("Service worker non enregistré :", e);
+    });
+  });
+}

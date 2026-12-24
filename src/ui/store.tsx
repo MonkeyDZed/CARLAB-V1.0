@@ -23,6 +23,8 @@ interface StoreValue {
   status: SaveStatus;
   /** Modifie l'état (brouillon cloné) puis sauvegarde sur le serveur. */
   update: (fn: (draft: AppState) => void) => void;
+  /** Recharge l'état depuis le serveur (après restauration d'une sauvegarde). */
+  reload: () => Promise<void>;
   toast: (msg: string, kind?: "ok" | "err", action?: ToastAction) => void;
 }
 
@@ -98,8 +100,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     schedule(next);
   };
 
+  const reload = async () => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    pending.current = null;
+    const s = await getState();
+    stateRef.current = s;
+    setState(s);
+    setStatus("idle");
+    setLoadError(null);
+  };
+
   return (
-    <StoreCtx.Provider value={{ state, ready, loadError, status, update, toast: pushToast }}>
+    <StoreCtx.Provider value={{ state, ready, loadError, status, update, reload, toast: pushToast }}>
       {children}
       <div className="toasts" role="status" aria-live="polite" aria-atomic="false">
         {toasts.map((t) => (
