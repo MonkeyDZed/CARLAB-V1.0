@@ -8,7 +8,10 @@ import { fmt, kfmt } from "../format";
 import { useStore } from "../store";
 
 const grid = { color: "rgba(56,56,65,0.35)" };
-const yDA = { ticks: { callback: (v: string | number) => kfmt(Number(v)) }, grid };
+const yDA = {
+  ticks: { precision: 0, maxTicksLimit: 8, callback: (v: string | number) => kfmt(Number(v)) },
+  grid,
+};
 
 export function StatsPage() {
   const { state } = useStore();
@@ -51,7 +54,7 @@ export function StatsPage() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" } },
-      scales: { x: { stacked: true, ticks: { callback: (v: string | number) => kfmt(Number(v)) }, grid }, y: { stacked: true, grid: { display: false } } },
+      scales: { x: { ticks: { precision: 0, maxTicksLimit: 8, callback: (v: string | number) => kfmt(Number(v)) }, grid }, y: { stacked: true, grid: { display: false } } },
     },
   };
 
@@ -81,7 +84,7 @@ export function StatsPage() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { x: { ticks: { callback: (v: string | number) => kfmt(Number(v)) }, grid }, y: { grid: { display: false } } },
+      scales: { x: { ticks: { precision: 0, maxTicksLimit: 8, callback: (v: string | number) => kfmt(Number(v)) }, grid }, y: { grid: { display: false } } },
     },
   };
 

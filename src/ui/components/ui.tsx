@@ -1,4 +1,11 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { Icon } from "./icons";
 
 export function Card({ title, children, actions }: { title?: ReactNode; children: ReactNode; actions?: ReactNode }) {
   return (
@@ -32,9 +39,22 @@ export function Field({ label, children, wide }: { label: string; children: Reac
   );
 }
 
-export function Kpi({ label, value, sub, big }: { label: string; value: string; sub?: string; big?: boolean }) {
+export function Kpi({
+  label,
+  value,
+  sub,
+  big,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  big?: boolean;
+  tone?: "ok" | "warn" | "brand";
+}) {
+  const toneClass = tone === "ok" ? "kpi-ok" : tone === "warn" ? "kpi-warn" : tone === "brand" ? "kpi-brand" : "";
   return (
-    <div className={`kpi ${big ? "kpi-big" : ""}`}>
+    <div className={`kpi ${big ? "kpi-big" : ""} ${toneClass}`}>
       <span>{label}</span>
       <b>{value}</b>
       {sub && <small>{sub}</small>}
@@ -50,8 +70,80 @@ export function Chips({ children }: { children: ReactNode }) {
   return <div className="chips">{children}</div>;
 }
 
-export function Modal({ open, title, onClose, children }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode }) {
+/** Modal accessible : Échap pour fermer, focus piégé dans la modale, focus restitué à la fermeture. */
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+
+    const focusables = () => {
+      const root = panelRef.current;
+      if (!root) return [] as HTMLElement[];
+      return Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+    };
+
+    const first =
+      panelRef.current?.querySelector<HTMLElement>(
+        "input:not([disabled]), select:not([disabled]), textarea:not([disabled])"
+      ) ?? focusables()[0];
+    (first ?? panelRef.current)?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = focusables();
+      if (!list.length) {
+        e.preventDefault();
+        return;
+      }
+      const firstEl = list[0];
+      const lastEl = list[list.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === firstEl || active === panelRef.current)) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && active === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKey, true);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
+    };
+  }, [open]);
+
   if (!open) return null;
+
   return (
     <div
       className="modal-overlay open"
@@ -59,10 +151,39 @@ export function Modal({ open, title, onClose, children }: { open: boolean; title
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal">
-        <h2>{title}</h2>
+      <div
+        ref={panelRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <div className="modal-head">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="modal-close" aria-label="Fermer" onClick={onClose}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
         {children}
       </div>
     </div>
   );
 }
+
+export function StatusBadge({ status }: { status: string }) {
+  const cls =
+    status === "Payé"
+      ? "badge ok"
+      : status === "Partiellement payé"
+        ? "badge warn"
+        : status === "En cours"
+          ? "badge info"
+          : "badge neutral";
+  return <span className={cls}>{status}</span>;
+}
+
+/** Petite icône décorative réexportée pour les pages. */
+export { Icon };

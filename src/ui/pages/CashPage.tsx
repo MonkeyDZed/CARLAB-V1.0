@@ -46,6 +46,7 @@ export function CashPage() {
     });
     setAmt("");
     setNote("");
+    toast("Versement enregistré.");
   };
 
   const payDue = (k2: "mechId" | "apprId", id: string, rest: number) => {
@@ -61,11 +62,18 @@ export function CashPage() {
   };
 
   const delPay = (id: string) => {
-    if (confirm("Supprimer ce versement ?")) {
-      update((draft) => {
-        draft.payouts = draft.payouts.filter((p) => p.id !== id);
-      });
-    }
+    const removed = state.payouts.find((p) => p.id === id);
+    if (!removed) return;
+    update((draft) => {
+      draft.payouts = draft.payouts.filter((p) => p.id !== id);
+    });
+    toast("Versement supprimé.", "ok", {
+      label: "Annuler",
+      run: () =>
+        update((draft) => {
+          if (!draft.payouts.some((p) => p.id === removed.id)) draft.payouts.push(removed);
+        }),
+    });
   };
 
   const pays = state.payouts

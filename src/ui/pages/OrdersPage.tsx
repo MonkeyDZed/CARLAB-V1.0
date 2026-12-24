@@ -84,6 +84,7 @@ export function OrdersPage({ editId, onDone }: { editId: string | null; onDone: 
       }
       syncFromOrder(draft, o, prev);
     });
+    toast(editId ? "Ordre modifié." : "Ordre enregistré.");
     if (!editId) setForm(emptyForm());
     onDone();
   };

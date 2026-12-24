@@ -28,6 +28,7 @@ export function TeamPage() {
     update((draft) => {
       draft.mechanics.push({ id: defaultIdGen(), name: mName.trim(), rate });
     });
+    toast("Mécanicien ajouté.");
     setMName("");
   };
 
@@ -35,10 +36,13 @@ export function TeamPage() {
     const m = state.mechanics.find((x) => x.id === id);
     if (!m) return;
     const r = parseFloat(prompt("Nouveau taux (%) pour " + m.name + " :", String(m.rate)) ?? "");
-    if (!isNaN(r)) update((draft) => {
-      const x = draft.mechanics.find((y) => y.id === id);
-      if (x) x.rate = r;
-    });
+    if (!isNaN(r)) {
+      update((draft) => {
+        const x = draft.mechanics.find((y) => y.id === id);
+        if (x) x.rate = r;
+      });
+      toast("Taux mis à jour.");
+    }
   };
 
   const delMech = (id: string) => {
@@ -71,6 +75,7 @@ export function TeamPage() {
         mechId: draft.mechanics.length === 1 ? draft.mechanics[0].id : "",
       });
     });
+    toast("Apprenti ajouté.");
     setAName("");
   };
 
@@ -78,10 +83,13 @@ export function TeamPage() {
     const a = state.apprentices.find((x) => x.id === id);
     if (!a) return;
     const r = parseFloat(prompt("Nouveau tarif par jour (DA) pour " + a.name + " :", String(a.daily)) ?? "");
-    if (!isNaN(r) && r >= 0) update((draft) => {
-      const x = draft.apprentices.find((y) => y.id === id);
-      if (x) x.daily = r;
-    });
+    if (!isNaN(r) && r >= 0) {
+      update((draft) => {
+        const x = draft.apprentices.find((y) => y.id === id);
+        if (x) x.daily = r;
+      });
+      toast("Tarif journalier mis à jour.");
+    }
   };
 
   const delAppr = (id: string) => {
@@ -111,14 +119,22 @@ export function TeamPage() {
       // mechId = information (avec qui l'apprenti a travaillé) ; l'atelier paie 100 % du salaire.
       draft.days.push({ id: defaultIdGen(), apprId, date, rate: a.daily, mechId: m2, mechPart: 0 });
     });
+    toast(`Journée pointée : ${x.name} · ${date}.`);
   };
 
   const delDay = (id: string) => {
-    if (confirm("Supprimer cette journée ?")) {
-      update((draft) => {
-        draft.days = draft.days.filter((d) => d.id !== id);
-      });
-    }
+    const removed = state.days.find((d) => d.id === id);
+    if (!removed) return;
+    update((draft) => {
+      draft.days = draft.days.filter((d) => d.id !== id);
+    });
+    toast("Journée supprimée.", "ok", {
+      label: "Annuler",
+      run: () =>
+        update((draft) => {
+          if (!draft.days.some((d) => d.id === removed.id)) draft.days.push(removed);
+        }),
+    });
   };
 
   const lastDays = state.days.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);

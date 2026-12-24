@@ -1,31 +1,34 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { normalizeImport } from "./domain/migrate";
 import { emptyState } from "./domain/types";
 import { exportUrl } from "./ui/api";
+import { Icon } from "./ui/components/icons";
 import { CashPage } from "./ui/pages/CashPage";
+import { DashboardPage } from "./ui/pages/DashboardPage";
 import { DirectoryPage } from "./ui/pages/DirectoryPage";
 import { HistoryPage } from "./ui/pages/HistoryPage";
 import { OrdersPage } from "./ui/pages/OrdersPage";
 import { StatsPage } from "./ui/pages/StatsPage";
 import { TeamPage } from "./ui/pages/TeamPage";
 import { StoreProvider, useStore } from "./ui/store";
-
-type Tab = "orders" | "historique" | "mech" | "repertoire" | "cash" | "stats";
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: "orders", label: "Ordres de réparation" },
-  { key: "historique", label: "Historique" },
-  { key: "mech", label: "Équipe" },
-  { key: "repertoire", label: "Répertoire" },
-  { key: "cash", label: "Trésorerie" },
-  { key: "stats", label: "Statistiques" },
-];
+import { TABS, type Tab } from "./ui/tabs";
 
 function Shell() {
-  const { state, ready, loadError, status, update, toast } = useStore();
-  const [tab, setTab] = useState<Tab>("orders");
+  const { ready, loadError, status, update, toast } = useStore();
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [editId, setEditId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const current = TABS.find((t) => t.key === tab);
+    document.title = current ? `${current.label} · CARLAB Atelier` : "CARLAB Atelier";
+  }, [tab]);
+
+  const navigate = (next: Tab) => {
+    setTab(next);
+    if (next !== "orders") setEditId(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const onImport = (file: File) => {
     const reader = new FileReader();
@@ -49,6 +52,7 @@ function Shell() {
       update((draft) => {
         Object.assign(draft, emptyState());
       });
+      toast("Base de données vidée.");
     }
   };
 
@@ -56,51 +60,74 @@ function Shell() {
     return (
       <div className="boot-error">
         <h1>CARLAB Atelier</h1>
-        <p>Impossible de joindre l'API ({loadError}). Lance l'application avec <code>npm run dev</code>.</p>
+        <p>
+          Impossible de joindre l'API ({loadError}). Lance l'application avec <code>npm run dev</code>.
+        </p>
       </div>
     );
   }
-  if (!ready) return <div className="boot-error">Chargement…</div>;
+  if (!ready) {
+    return (
+      <div className="boot-error boot-loading" role="status" aria-live="polite">
+        Chargement de l'atelier…
+      </div>
+    );
+  }
+
+  const saveLabel =
+    status === "saving"
+      ? "Sauvegarde en cours…"
+      : status === "saved"
+        ? "Données enregistrées sur le serveur"
+        : status === "error"
+          ? "Échec de la sauvegarde serveur"
+          : "Sauvegarde automatique active";
 
   return (
     <>
-      <nav>
+      <a className="skip-link" href="#main">
+        Aller au contenu
+      </a>
+      <nav aria-label="Navigation principale">
         <div className="logo">
           CAR<b>LAB</b>
         </div>
         {TABS.map((t) => (
           <button
             key={t.key}
+            type="button"
             className={tab === t.key ? "on" : ""}
-            onClick={() => {
-              setTab(t.key);
-              if (t.key !== "orders") setEditId(null);
-            }}
+            aria-current={tab === t.key ? "page" : undefined}
+            onClick={() => navigate(t.key)}
           >
-            {t.label}
+            <Icon name={t.icon} className="icon nav-icon" />
+            <span>{t.label}</span>
           </button>
         ))}
         <div className="sp" />
-        <a className="btn-nav" href={exportUrl}>
-          Exporter les données
+        <div className="nav-sep" aria-hidden="true" />
+        <a className="btn-nav sm" href={exportUrl} title="Télécharger une sauvegarde JSON">
+          <Icon name="download" className="icon nav-icon" />
+          <span>Exporter</span>
         </a>
-        <button className="sm" onClick={() => fileRef.current?.click()}>
-          Importer une sauvegarde
+        <button
+          type="button"
+          className="sm"
+          title="Importer une sauvegarde JSON"
+          onClick={() => fileRef.current?.click()}
+        >
+          <Icon name="upload" className="icon nav-icon" />
+          <span>Importer</span>
         </button>
-        <button className="sm" onClick={clearDb} style={{ color: "var(--rd)" }}>
-          Vider la BDD
+        <button type="button" className="sm danger-link" onClick={clearDb}>
+          <Icon name="trash" className="icon nav-icon" />
+          <span>Vider la BDD</span>
         </button>
         <span
           className={`backup-dot ${status === "error" ? "err" : status === "saved" ? "on" : ""}`}
-          title={
-            status === "saving"
-              ? "Sauvegarde en cours…"
-              : status === "saved"
-                ? "Données enregistrées sur le serveur"
-                : status === "error"
-                  ? "Échec de la sauvegarde serveur"
-                  : "Sauvegarde automatique active"
-          }
+          title={saveLabel}
+          role="status"
+          aria-label={saveLabel}
         />
         <input
           ref={fileRef}
@@ -114,7 +141,8 @@ function Shell() {
           }}
         />
       </nav>
-      <main>
+      <main id="main" tabIndex={-1}>
+        {tab === "dashboard" && <DashboardPage onNavigate={navigate} />}
         {tab === "orders" && (
           <OrdersPage
             editId={editId}
@@ -128,6 +156,7 @@ function Shell() {
             onEdit={(id) => {
               setEditId(id);
               setTab("orders");
+              window.scrollTo({ top: 0 });
             }}
           />
         )}

@@ -4,10 +4,16 @@ import { getState, putState } from "./api";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 interface Toast {
   id: number;
   msg: string;
   kind: "ok" | "err";
+  action?: ToastAction;
 }
 
 interface StoreValue {
@@ -17,7 +23,7 @@ interface StoreValue {
   status: SaveStatus;
   /** Modifie l'état (brouillon cloné) puis sauvegarde sur le serveur. */
   update: (fn: (draft: AppState) => void) => void;
-  toast: (msg: string, kind?: "ok" | "err") => void;
+  toast: (msg: string, kind?: "ok" | "err", action?: ToastAction) => void;
 }
 
 const StoreCtx = createContext<StoreValue | null>(null);
@@ -35,10 +41,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const pending = useRef<AppState | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pushToast = (msg: string, kind: "ok" | "err" = "ok") => {
+  const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
+
+  const pushToast = (msg: string, kind: "ok" | "err" = "ok", action?: ToastAction) => {
     const id = ++toastSeq;
-    setToasts((t) => [...t, { id, msg, kind }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
+    setToasts((t) => [...t.slice(-3), { id, msg, kind, action }]);
+    setTimeout(() => dismiss(id), action ? 6500 : 4000);
   };
 
   useEffect(() => {
@@ -49,6 +57,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })
       .catch((e: unknown) => setLoadError(e instanceof Error ? e.message : String(e)))
       .finally(() => setReady(true));
+  }, []);
+
+  // Prévenir avant de fermer l'onglet si une sauvegarde est en attente.
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (pending.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, []);
 
   const flush = () => {
@@ -81,10 +101,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   return (
     <StoreCtx.Provider value={{ state, ready, loadError, status, update, toast: pushToast }}>
       {children}
-      <div className="toasts">
+      <div className="toasts" role="status" aria-live="polite" aria-atomic="false">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`}>
-            {t.msg}
+            <span className="toast-msg">{t.msg}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  t.action?.run();
+                  dismiss(t.id);
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

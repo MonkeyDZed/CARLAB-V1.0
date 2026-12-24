@@ -11,7 +11,7 @@ import { useStore } from "../store";
 type PeriodKey = NonNullable<PeriodFilter["period"]>;
 
 export function HistoryPage({ onEdit }: { onEdit: (id: string) => void }) {
-  const { state, update } = useStore();
+  const { state, update, toast } = useStore();
   const [fv, setFv] = useState("");
   const [fc, setFc] = useState("");
   const [filter, setFilter] = useState("Tous");
@@ -47,11 +47,16 @@ export function HistoryPage({ onEdit }: { onEdit: (id: string) => void }) {
   };
 
   const del = (o: Order) => {
-    if (confirm("Supprimer cet ordre ?")) {
-      update((draft) => {
-        draft.orders = draft.orders.filter((x) => x.id !== o.id);
-      });
-    }
+    update((draft) => {
+      draft.orders = draft.orders.filter((x) => x.id !== o.id);
+    });
+    toast("Ordre supprimé.", "ok", {
+      label: "Annuler",
+      run: () =>
+        update((draft) => {
+          if (!draft.orders.some((x) => x.id === o.id)) draft.orders.push(o);
+        }),
+    });
   };
 
   return (
@@ -182,7 +187,12 @@ export function HistoryPage({ onEdit }: { onEdit: (id: string) => void }) {
         <Empty>Aucun ordre trouvé avec ces filtres.</Empty>
       )}
 
-      <PaymentModal orderId={paying?.id ?? null} oldStatus={paying?.oldStatus ?? null} onClose={() => setPaying(null)} />
+      <PaymentModal
+        key={paying?.id ?? "none"}
+        orderId={paying?.id ?? null}
+        oldStatus={paying?.oldStatus ?? null}
+        onClose={() => setPaying(null)}
+      />
     </>
   );
 }

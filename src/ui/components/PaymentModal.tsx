@@ -3,7 +3,7 @@ import { today } from "../../domain/dates";
 import type { Order } from "../../domain/types";
 import { fmt } from "../format";
 import { useStore } from "../store";
-import { Button, Modal } from "./ui";
+import { Button, Field, Modal } from "./ui";
 
 interface Props {
   orderId: string | null;
@@ -11,17 +11,19 @@ interface Props {
   onClose: () => void;
 }
 
-/** Modal de paiement (partiel ou total), porté depuis openPartialModal/confirmPartial du HTML. */
+/**
+ * Modal de paiement (partiel ou total), porté depuis openPartialModal/confirmPartial du HTML.
+ * Toujours monter avec une clé (`key={orderId}`) pour repartir d'un état neuf à chaque ordre.
+ */
 export function PaymentModal({ orderId, oldStatus, onClose }: Props) {
-  const { state, update } = useStore();
+  const { state, update, toast } = useStore();
   const order = orderId ? state.orders.find((o) => o.id === orderId) : undefined;
-  const isNewPrice = ((order?.price || 0) === 0);
+  const isNewPrice = (order?.price || 0) === 0;
   const remain = order ? order.price - (order.amountPaid || 0) : 0;
 
   const [amount, setAmount] = useState(String(remain > 0 ? remain : 0));
   const [priceInput, setPriceInput] = useState("");
   const [date, setDate] = useState(today());
-  const [note, setNote] = useState("");
 
   if (!order) return null;
 
@@ -46,6 +48,7 @@ export function PaymentModal({ orderId, oldStatus, onClose }: Props) {
         }
       }
     });
+    toast(amt > 0 ? `Paiement enregistré : ${fmt(amt)}.` : "Ordre mis à jour.");
     onClose();
   };
 
@@ -61,8 +64,9 @@ export function PaymentModal({ orderId, oldStatus, onClose }: Props) {
 
   return (
     <Modal open title="Encaisser un paiement" onClose={cancel}>
-      <p className="mu">
-        {order.vehicle} ({order.plate})
+      <p className="mu pm-vehicle">
+        {order.vehicle || "Véhicule"}
+        {order.plate ? ` (${order.plate})` : ""}
       </p>
       <table className="pm-summary">
         <tbody>
@@ -77,31 +81,35 @@ export function PaymentModal({ orderId, oldStatus, onClose }: Props) {
         </tbody>
       </table>
       {isNewPrice && (
-        <label className="field">
-          <span>Prix total de l'ordre (DA)</span>
-          <input type="number" min="0" value={priceInput} onChange={(e) => setPriceInput(e.target.value)} />
-        </label>
+        <Field label="Prix total de l'ordre (DA)">
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={priceInput}
+            autoFocus
+            onChange={(e) => {
+              setPriceInput(e.target.value);
+              // Préremplit le montant à encaisser avec le prix saisi (modifiable pour un acompte).
+              setAmount(e.target.value);
+            }}
+          />
+        </Field>
       )}
-      <label className="field">
-        <span>Montant à encaisser (DA)</span>
-        <input type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Date</span>
+      <Field label="Montant à encaisser (DA)">
+        <input type="number" min="0" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </Field>
+      <Field label="Date">
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Note</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Acompte, solde…" />
-      </label>
+      </Field>
       <p className="pm-reste">Reste après ce paiement : {fmt(previewRemain > 0 ? previewRemain : 0)}</p>
-      <div className="row">
+      <div className="row modal-actions">
         <Button variant="primary" onClick={confirm}>
           Valider le paiement
         </Button>
         <Button onClick={cancel}>Annuler</Button>
       </div>
-      {amt === 0 && <p className="mu">Montant 0 : rien ne sera encaissé (le statut choisi est conservé).</p>}
+      {amt === 0 && <p className="mu pm-hint">Montant 0 : rien ne sera encaissé (le statut choisi est conservé).</p>}
     </Modal>
   );
 }
