@@ -41,6 +41,7 @@ const sampleState = (): AppState => {
   ];
   s.days = [{ id: "d1", apprId: "a1", date: "2026-12-02", rate: 1200, mechId: "m1", mechPart: 600 }];
   s.payouts = [{ id: "p1", mechId: "m1", apprId: "", amount: 2500, date: "2026-12-10", note: "Acompte" }];
+  s.imputations = [{ id: "i1", mechId: "m1", apprId: "", orderId: "o1", amount: 1000, date: "2026-12-12" }];
   s.clients = [{ id: "c1", name: "Yacine", phone: "" }];
   s.vehicles = [{ id: "v1", plate: "39288 219 22", model: "Fiat Doblo", clientId: "c1" }];
   return s;
@@ -62,8 +63,41 @@ describe("couche SQLite", () => {
   it("round-trip complet sans perte (tous les champs)", () => {
     const db = freshDb();
     const s = sampleState();
+    s.payouts.push({ id: "p2", mechId: "", apprId: "a1", amount: 1000, date: "2026-12-11", note: "Avance", kind: "acompte" });
     writeState(db, s);
     expect(readState(db)).toEqual(s);
+  });
+
+  it("migre une ancienne base sans colonne kind ni table imputations", () => {
+    // Cas réel : fichier disque créé avec l'ancien schéma (sans `kind` ni `imputations`).
+    const dir = mkdtempSync(join(tmpdir(), "carlab-mig-"));
+    const file = join(dir, "old.db");
+    try {
+      const old = openDatabase(file);
+      old.exec("DROP TABLE imputations");
+      old.exec("DROP TABLE payouts");
+      old.exec(
+        "CREATE TABLE payouts (id TEXT PRIMARY KEY, mech_id TEXT NOT NULL DEFAULT '', appr_id TEXT NOT NULL DEFAULT '', amount REAL NOT NULL, date TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')"
+      );
+      old.exec(
+        "INSERT INTO payouts (id, mech_id, appr_id, amount, date, note) VALUES ('old', 'm1', '', 500, '2026-12-01', 'Ancien')"
+      );
+      old.close();
+
+      const migrated = openDatabase(file);
+      const s = readState(migrated);
+      expect(s.payouts).toHaveLength(1);
+      expect(s.payouts[0].amount).toBe(500);
+      expect(s.payouts[0].kind).toBeUndefined(); // versement legacy, traité comme tel
+      expect(s.imputations).toEqual([]);
+      migrated.close();
+      // Réouverture : migration idempotente, aucune erreur.
+      const again = openDatabase(file);
+      expect(readState(again).payouts).toHaveLength(1);
+      again.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("persiste sur disque après fermeture/réouverture", () => {

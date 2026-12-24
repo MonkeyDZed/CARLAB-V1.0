@@ -30,10 +30,12 @@ export interface CashKPIs {
   pend: number;
   /** Salaires apprentis (payés à 100 % par l'atelier). */
   sal: number;
-  /** Versements enregistrés sur la période. */
+  /** Versements enregistrés sur la période (acomptes inclus). */
   payouts: number;
-  /** Reste pour l'atelier : enc − cm − sal. */
+  /** Reste pour l'atelier : enc − cm − sal (marge, indépendante des versements). */
   resteAtelier: number;
+  /** Trésorerie disponible : encaissé − versements − acomptes (argent réellement sorti). */
+  tresorerieDispo: number;
 }
 
 /** KPI Trésorerie : reste atelier = encaissé − commissions mécaniciens − salaires apprentis. */
@@ -50,5 +52,13 @@ export function cashKPIs(s: AppState, f: PeriodFilter, todayISO: string): CashKP
     .reduce((a, o) => a + (o.price - (o.amountPaid || 0)), 0);
   const sal = s.days.filter((d) => inR(d.date)).reduce((a, d) => a + d.rate, 0);
   const payouts = s.payouts.filter((p) => inR(p.date)).reduce((a, p) => a + p.amount, 0);
-  return { enc, cm, pend, sal, payouts, resteAtelier: enc - cm - sal };
+  return {
+    enc,
+    cm,
+    pend,
+    sal,
+    payouts,
+    resteAtelier: enc - cm - sal,
+    tresorerieDispo: enc - payouts,
+  };
 }

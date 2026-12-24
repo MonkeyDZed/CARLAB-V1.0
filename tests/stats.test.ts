@@ -56,6 +56,20 @@ describe("commissionsData() / productivityData()", () => {
     expect(p.nb).toEqual([2, 0]);
     expect(p.marge).toEqual([15000 - 4500, 0]);
   });
+
+  it("graphique commissions : acompte et imputation ne faussent plus le versé ni le reste", () => {
+    const s = emptyState();
+    s.mechanics = [{ id: "m1", name: "Karim", rate: 35 }];
+    s.orders = [order({ id: "o1", mechId: "m1", price: 10000, rate: 35 })]; // commission 3 500
+    s.payouts = [{ id: "p1", mechId: "m1", amount: 5000, date: "2026-12-01", note: "", kind: "acompte" }];
+    s.imputations = [{ id: "i1", mechId: "m1", apprId: "", orderId: "o1", amount: 3000, date: "2026-12-02" }];
+    const c = commissionsData(s);
+    expect(c.acquis).toEqual([3500]);
+    expect(c.versee).toEqual([0]);
+    expect(c.imputee).toEqual([3000]);
+    expect(c.reste).toEqual([500]);
+    expect(c.acompte).toEqual([2000]);
+  });
 });
 
 describe("clientsData()", () => {

@@ -1,5 +1,5 @@
 import { cashKPIs, ordDate } from "./cash";
-import { due, isPaidLike } from "./commission";
+import { avanceRestante, due, isPaidLike } from "./commission";
 import { shiftDate } from "./dates";
 import type { AppState, Order } from "./types";
 
@@ -14,6 +14,8 @@ export interface DashboardData {
   nbOrdresMonth: number;
   /** Reste atelier du mois : enc − commissions − salaires. */
   resteAtelierMonth: number;
+  /** Trésorerie disponible du mois : encaissé − versements − acomptes. */
+  tresorerieDispoMonth: number;
   /** Encaissé sur le mois courant. */
   encaisseMonth: number;
   /** Reste à encaisser sur tous les ordres non soldés. */
@@ -25,6 +27,12 @@ export interface DashboardData {
   duMecanos: number;
   /** Total dû aux apprentis (soldes positifs uniquement). */
   duApprentis: number;
+  /** Acomptes en cours (non encore imputés) des mécaniciens. */
+  avancesMecanos: number;
+  /** Acomptes en cours (non encore imputés) des apprentis. */
+  avancesApprentis: number;
+  /** Total des acomptes restant à récupérer. */
+  avancesTotal: number;
   /** 5 derniers ordres (date desc, plus récent ajout d'abord à date égale). */
   derniers: Order[];
   /** 5 ordres non soldés les plus anciens, à relancer en priorité. */
@@ -56,6 +64,8 @@ export function dashboardData(s: AppState, todayISO: string): DashboardData {
 
   const duMecanos = s.mechanics.reduce((a, m) => a + Math.max(0, due(s, "mechId", m.id)), 0);
   const duApprentis = s.apprentices.reduce((a, p) => a + Math.max(0, due(s, "apprId", p.id)), 0);
+  const avancesMecanos = s.mechanics.reduce((a, m) => a + avanceRestante(s, "mechId", m.id), 0);
+  const avancesApprentis = s.apprentices.reduce((a, p) => a + avanceRestante(s, "apprId", p.id), 0);
 
   const derniers = s.orders
     .map((o, i) => ({ o, i }))
@@ -78,12 +88,16 @@ export function dashboardData(s: AppState, todayISO: string): DashboardData {
     caMonth,
     nbOrdresMonth: monthOrders.length,
     resteAtelierMonth: monthK.resteAtelier,
+    tresorerieDispoMonth: monthK.tresorerieDispo,
     encaisseMonth: monthK.enc,
     aEncaisser,
     nbNonSoldes: nonSoldes.length,
     enCours,
     duMecanos,
     duApprentis,
+    avancesMecanos,
+    avancesApprentis,
+    avancesTotal: avancesMecanos + avancesApprentis,
     derniers,
     aRelancer,
     impayesAnciens,

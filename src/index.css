@@ -487,6 +487,68 @@
   .pm-hint {
     @apply mb-0 mt-2 text-xs;
   }
+  .pm-imp {
+    @apply mt-3 rounded-lg border border-line bg-surface-2 px-3 pb-3 pt-3;
+  }
+  .pm-imp .field {
+    @apply mb-0;
+  }
+  .pm-imp input {
+    @apply w-full;
+  }
+
+  /* ---------- Tiroir relevé de compte ---------- */
+  .modal-overlay.drawer {
+    @apply items-stretch justify-end p-0;
+  }
+  .modal.drawer {
+    @apply h-full max-h-none w-full max-w-[720px] overflow-y-auto rounded-none border-y-0 border-r-0 p-6;
+    animation: drawer-in 200ms ease-out;
+  }
+  .drawer .ledger-summary {
+    @apply mb-4 grid gap-2.5;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ledger-box {
+    @apply flex flex-col gap-1 rounded-lg border border-line bg-surface-2 px-3 py-2.5;
+  }
+  .ledger-box span {
+    @apply text-[11px] uppercase tracking-wider text-muted;
+  }
+  .ledger-box b {
+    @apply text-[17px] tabular-nums;
+  }
+  .ledger-actions {
+    @apply mb-4 flex-wrap;
+  }
+  .ledger-table {
+    @apply mb-3 max-h-[55vh] overflow-y-auto;
+  }
+  .ledger-table table {
+    @apply text-[13px];
+  }
+  .ledger-table th,
+  .ledger-table td {
+    @apply px-2.5 py-2;
+  }
+  .ledger-table td:nth-child(2) {
+    @apply whitespace-normal;
+  }
+  .ledger-table td small {
+    @apply block;
+  }
+  .ledger-del {
+    @apply ml-2 text-[11px];
+  }
+  .ledger-hint {
+    @apply mb-0 text-xs;
+  }
+  .person-link {
+    @apply font-semibold text-ink underline decoration-dotted decoration-muted underline-offset-4;
+  }
+  .person-link:hover {
+    @apply text-brand decoration-brand;
+  }
 
   /* ---------- Toasts ---------- */
   .toasts {
@@ -537,6 +599,17 @@
   from {
     opacity: 0;
     transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(32px);
   }
   to {
     opacity: 1;

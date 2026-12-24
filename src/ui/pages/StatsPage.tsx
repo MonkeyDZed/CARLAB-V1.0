@@ -45,8 +45,10 @@ export function StatsPage() {
     data: {
       labels: cd.labels,
       datasets: [
-        { label: "Déjà versé", data: cd.versee, backgroundColor: "#4fbf8a" },
-        { label: "Reste à payer", data: cd.reste, backgroundColor: "#e0a43a" },
+        { label: "Versé", data: cd.versee, backgroundColor: "#4fbf8a", stack: "commission" },
+        { label: "Imputé sur acompte", data: cd.imputee, backgroundColor: "#5b8cff", stack: "commission" },
+        { label: "Reste à payer", data: cd.reste, backgroundColor: "#e0a43a", stack: "commission" },
+        { label: "Acompte en cours (hors commission)", data: cd.acompte, backgroundColor: "#d92d2d", stack: "acompte" },
       ],
     },
     options: {
@@ -54,7 +56,10 @@ export function StatsPage() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { position: "bottom" } },
-      scales: { x: { ticks: { precision: 0, maxTicksLimit: 8, callback: (v: string | number) => kfmt(Number(v)) }, grid }, y: { stacked: true, grid: { display: false } } },
+      scales: {
+        x: { stacked: true, ticks: { precision: 0, maxTicksLimit: 8, callback: (v: string | number) => kfmt(Number(v)) }, grid },
+        y: { stacked: true, grid: { display: false } },
+      },
     },
   };
 

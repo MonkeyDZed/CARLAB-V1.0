@@ -7,7 +7,7 @@ export const STATUSES = ["En cours", "Terminé", "Payé", "Partiellement payé"]
 export type OrderStatus = (typeof STATUSES)[number];
 
 /** Version du schéma de données (ne jamais reset les données utilisateur). */
-export const DATA_VERSION = "3";
+export const DATA_VERSION = "4";
 
 /** Clé localStorage historique (gardée pour l'import direct de l'ancien HTML). */
 export const STORAGE_KEY = "carlab_v1";
@@ -41,6 +41,8 @@ export interface Apprentice {
   mechId: string;
 }
 
+export type PayoutKind = "versement" | "acompte";
+
 export interface Payout {
   id: string;
   mechId?: string;
@@ -48,6 +50,23 @@ export interface Payout {
   amount: number;
   date: string;
   note: string;
+  /** "acompte" = avance versée avant commissions/salaire ; absent = "versement". */
+  kind?: PayoutKind;
+}
+
+/**
+ * Imputation d'une partie de l'acompte sur une commission (ou un salaire) acquise.
+ * Écriture comptable (pas de flux de caisse) : réduit l'avance restante et ce qui reste à payer.
+ * L'imputation n'est jamais automatique : elle est toujours saisie par l'utilisateur.
+ */
+export interface Imputation {
+  id: string;
+  mechId: string;
+  apprId: string;
+  /** Ordre dont la commission a servi à l'imputation ("" si imputation manuelle). */
+  orderId: string;
+  amount: number;
+  date: string;
 }
 
 export interface Day {
@@ -82,6 +101,7 @@ export interface AppState {
   mechanics: Mechanic[];
   orders: Order[];
   payouts: Payout[];
+  imputations: Imputation[];
   apprentices: Apprentice[];
   days: Day[];
   clients: Client[];
@@ -92,6 +112,7 @@ export const emptyState = (): AppState => ({
   mechanics: [],
   orders: [],
   payouts: [],
+  imputations: [],
   apprentices: [],
   days: [],
   clients: [],

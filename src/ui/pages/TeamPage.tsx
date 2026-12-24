@@ -48,9 +48,11 @@ export function TeamPage() {
     if (
       state.orders.some((o) => o.mechId === id) ||
       state.days.some((d) => d.mechId === id) ||
-      state.apprentices.some((x) => x.mechId === id)
+      state.apprentices.some((x) => x.mechId === id) ||
+      state.payouts.some((p) => p.mechId === id) ||
+      state.imputations.some((i) => i.mechId === id)
     ) {
-      toast("Ce mécanicien est lié à des ordres, des journées ou des apprentis : impossible de le supprimer.", "err");
+      toast("Ce mécanicien est lié à des ordres, des journées, des versements ou des imputations : impossible de le supprimer.", "err");
       return;
     }
     if (confirm("Supprimer ce mécanicien ?")) {
@@ -92,8 +94,12 @@ export function TeamPage() {
   };
 
   const delAppr = (id: string) => {
-    if (state.days.some((d) => d.apprId === id) || state.payouts.some((p) => p.apprId === id)) {
-      toast("Cet apprenti a des journées ou des versements enregistrés : impossible de le supprimer.", "err");
+    if (
+      state.days.some((d) => d.apprId === id) ||
+      state.payouts.some((p) => p.apprId === id) ||
+      state.imputations.some((i) => i.apprId === id)
+    ) {
+      toast("Cet apprenti a des journées, des versements ou des imputations enregistrés : impossible de le supprimer.", "err");
       return;
     }
     if (confirm("Supprimer cet apprenti ?")) {

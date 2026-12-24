@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cashKPIs, inRange, ordDate } from "../src/domain/cash";
-import { emptyState, type Day, type Order, type Payout } from "../src/domain/types";
+import { emptyState, type Day, type Imputation, type Order, type Payout } from "../src/domain/types";
 
 const TODAY = "2026-12-21";
 
@@ -97,6 +97,24 @@ describe("cashKPIs()", () => {
     expect(k.enc).toBe(20000);
     expect(k.sal).toBe(1200);
     expect(k.payouts).toBe(1000);
+  });
+
+  it("trésorerie disponible = encaissé − versements − acomptes ; les imputations ne touchent pas la caisse", () => {
+    const s = emptyState();
+    s.orders = [order({ paidDate: TODAY, price: 20000 })];
+    s.payouts = [
+      payout({ id: "p1", mechId: "m1", amount: 2000, date: TODAY }),
+      payout({ id: "p2", mechId: "m1", amount: 5000, kind: "acompte", date: TODAY }),
+      payout({ id: "p3", mechId: "m1", amount: 9000, kind: "acompte", date: "2026-11-10" }), // hors mois
+    ];
+    s.imputations = [
+      { id: "i1", mechId: "m1", apprId: "", orderId: "o1", amount: 3000, date: TODAY } as Imputation,
+    ];
+    const k = cashKPIs(s, { period: "month" }, TODAY);
+    expect(k.enc).toBe(20000);
+    expect(k.payouts).toBe(7000);
+    expect(k.tresorerieDispo).toBe(20000 - 7000);
+    expect(k.resteAtelier).toBe(20000 - 7000);
   });
 });
 

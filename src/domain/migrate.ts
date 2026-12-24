@@ -13,12 +13,14 @@ export function parseStored(raw: string | null): Partial<AppState> | null {
   }
 }
 
-/** Rétro-compatibilité des ordres anciens (champs ajoutés après coup). */
+/** Rétro-compatibilité des ordres/collections anciens (champs ajoutés après coup). */
 export function normalizeOrders(s: AppState): void {
   s.orders.forEach((o) => {
     if (o.amountPaid === undefined) o.amountPaid = 0;
     if (o.rate === undefined) o.rate = 0;
   });
+  if (!Array.isArray(s.payouts)) s.payouts = [];
+  if (!Array.isArray(s.imputations)) s.imputations = [];
 }
 
 export interface LoadResult {
@@ -70,6 +72,7 @@ export function normalizeImport(d: unknown): AppState {
   const state: AppState = Object.assign(emptyState(), data, {
     clients: Array.isArray(data.clients) ? data.clients : [],
     vehicles: Array.isArray(data.vehicles) ? data.vehicles : [],
+    imputations: Array.isArray(data.imputations) ? data.imputations : [],
   });
   if (!Array.isArray(data.clients) || !Array.isArray(data.vehicles)) {
     backfillFromOrders(state);

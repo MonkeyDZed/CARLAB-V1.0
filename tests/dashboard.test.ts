@@ -126,6 +126,27 @@ describe("dashboardData()", () => {
     expect(d.duApprentis).toBe(1000);
   });
 
+  it("avances à récupérer et trésorerie disponible du mois (hors imputations)", () => {
+    const s = emptyState();
+    s.mechanics = [{ id: "m1", name: "Karim", rate: 35 }];
+    s.apprentices = [{ id: "a1", name: "Sofiane", daily: 1200, mechId: "" }];
+    s.orders = [order({ id: "o1", mechId: "m1", date: "2026-12-10", paidDate: "2026-12-10", price: 10000, rate: 35 })];
+    s.days = [day({ date: "2026-12-10", rate: 1000 })];
+    s.payouts = [
+      payout({ id: "p1", mechId: "m1", amount: 5000, kind: "acompte", date: "2026-12-11" }),
+      payout({ id: "p2", apprId: "a1", amount: 400, kind: "acompte", date: "2026-12-11" }),
+      payout({ id: "p3", mechId: "m1", amount: 300, date: "2026-12-12" }),
+    ];
+    s.imputations = [{ id: "i1", mechId: "m1", apprId: "", orderId: "o1", amount: 3000, date: "2026-12-12" }];
+    const d = dashboardData(s, TODAY);
+    expect(d.duMecanos).toBe(3500 - 300 - 3000); // 200 payable
+    expect(d.duApprentis).toBe(1000); // salaire acquis, acompte non déduit automatiquement
+    expect(d.avancesMecanos).toBe(2000);
+    expect(d.avancesApprentis).toBe(400);
+    expect(d.avancesTotal).toBe(2400);
+    expect(d.tresorerieDispoMonth).toBe(10000 - 5700); // 4300 : encaissé − tous les versements/acomptes
+  });
+
   it("derniers ordres : tri date desc, limite 5, ajout le plus récent d'abord à date égale", () => {
     const s = emptyState();
     const dates = ["2026-12-01", "2026-12-10", "2026-12-10", "2026-12-05", "2026-12-15", "2026-12-03"];

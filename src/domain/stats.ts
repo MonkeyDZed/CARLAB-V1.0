@@ -1,5 +1,5 @@
 import { ordDate } from "./cash";
-import { due, paidTo } from "./commission";
+import { imputedTo, due, acquired, avanceRestante, versementsPaid } from "./commission";
 import type { AppState } from "./types";
 
 /** Évolution quotidienne du mois : CA facturé (date de l'ordre) vs encaissé. */
@@ -30,12 +30,15 @@ export function dailyData(s: AppState, monthKey: string, todayISO: string) {
   return { labels, facture, encaisse };
 }
 
-/** Ce qui a été versé vs reste à payer, par mécanicien. */
+/** Ce qui a été versé / imputé vs reste à payer, par mécanicien (+ avances en cours). */
 export function commissionsData(s: AppState) {
   const labels = s.mechanics.map((m) => m.name);
-  const versee = s.mechanics.map((m) => paidTo(s, "mechId", m.id));
+  const acquis = s.mechanics.map((m) => acquired(s, "mechId", m.id));
+  const versee = s.mechanics.map((m) => versementsPaid(s, "mechId", m.id));
+  const imputee = s.mechanics.map((m) => imputedTo(s, "mechId", m.id));
   const reste = s.mechanics.map((m) => Math.max(0, due(s, "mechId", m.id)));
-  return { labels, versee, reste };
+  const acompte = s.mechanics.map((m) => avanceRestante(s, "mechId", m.id));
+  return { labels, acquis, versee, imputee, reste, acompte };
 }
 
 /** CA généré, marge (CA − commission théorique) et nombre d'ordres par mécanicien. */

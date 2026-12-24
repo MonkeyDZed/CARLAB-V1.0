@@ -105,6 +105,22 @@ export function DashboardPage({ onNavigate }: { onNavigate: (tab: Tab) => void }
               value={fmt(d.duApprentis)}
               sub={`${state.apprentices.length} apprenti${state.apprentices.length > 1 ? "s" : ""}`}
             />
+            <Kpi
+              label="Avances à récupérer"
+              value={fmt(d.avancesTotal)}
+              sub={
+                d.avancesTotal > 0
+                  ? `${fmt(d.avancesMecanos)} mécaniciens · ${fmt(d.avancesApprentis)} apprentis`
+                  : "aucun acompte en cours"
+              }
+              tone={d.avancesTotal > 0 ? "warn" : undefined}
+            />
+            <Kpi
+              label="Trésorerie disponible ce mois"
+              value={fmt(d.tresorerieDispoMonth)}
+              sub="encaissé − versements & acomptes"
+              tone={d.tresorerieDispoMonth < 0 ? "warn" : undefined}
+            />
           </div>
 
           <div className="dash-actions">

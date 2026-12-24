@@ -75,11 +75,14 @@ export function Modal({
   open,
   title,
   onClose,
+  drawer = false,
   children,
 }: {
   open: boolean;
   title: ReactNode;
   onClose: () => void;
+  /** Variante panneau latéral (tiroir) à droite. */
+  drawer?: boolean;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -146,14 +149,14 @@ export function Modal({
 
   return (
     <div
-      className="modal-overlay open"
+      className={`modal-overlay open ${drawer ? "drawer" : ""}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={panelRef}
-        className="modal"
+        className={`modal ${drawer ? "drawer" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

@@ -29,7 +29,7 @@ describe("loadState()", () => {
     const r = loadState({ raw: null, storedVer: null, seed });
     expect(r.state.orders).toHaveLength(1);
     expect(r.migrated).toBe(false);
-    expect(r.version).toBe("3");
+    expect(r.version).toBe("4");
   });
 
   it("ancienne version : backfill clients/véhicules + normalisation des ordres", () => {
@@ -48,16 +48,28 @@ describe("loadState()", () => {
   it("version à jour : aucune migration, répertoire intact", () => {
     const s = baseState();
     s.clients = [{ id: "cX", name: "Existant", phone: "" }];
-    const r = loadState({ raw: JSON.stringify(s), storedVer: "3" });
+    const r = loadState({ raw: JSON.stringify(s), storedVer: "4" });
     expect(r.migrated).toBe(false);
     expect(r.state.clients).toEqual([{ id: "cX", name: "Existant", phone: "" }]);
   });
 
   it("ne perd jamais les données stockées", () => {
     const s = baseState();
-    const r = loadState({ raw: JSON.stringify(s), storedVer: "3" });
+    const r = loadState({ raw: JSON.stringify(s), storedVer: "4" });
     expect(r.state.orders).toHaveLength(1);
     expect(r.state.orders[0].price).toBe(5000);
+  });
+
+  it("ancienne sauvegarde sans imputations : ajoute la collection vide et garde les versements sans kind", () => {
+    const old = {
+      ...JSON.parse(serializeState(baseState())),
+      payouts: [{ id: "p1", mechId: "m1", apprId: "", amount: 1000, date: "2026-12-01", note: "" }],
+    };
+    delete old.imputations;
+    const r = loadState({ raw: JSON.stringify(old), storedVer: "3" });
+    expect(r.migrated).toBe(true);
+    expect(r.state.imputations).toEqual([]);
+    expect(r.state.payouts[0].kind).toBeUndefined();
   });
 });
 
@@ -70,13 +82,15 @@ describe("normalizeImport()", () => {
     expect(imported).toEqual(s);
   });
 
-  it("backfill clients/véhicules si absents de la sauvegarde", () => {
+  it("backfill clients/véhicules et imputations si absents de la sauvegarde", () => {
     const s = baseState() as Partial<AppState>;
     delete s.clients;
     delete s.vehicles;
+    delete s.imputations;
     const imported = normalizeImport(s);
     expect(imported.clients).toHaveLength(1);
     expect(imported.vehicles).toHaveLength(1);
+    expect(imported.imputations).toEqual([]);
   });
 
   it("rejette un fichier invalide", () => {

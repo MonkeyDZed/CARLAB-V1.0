@@ -47,14 +47,19 @@ export function HistoryPage({ onEdit }: { onEdit: (id: string) => void }) {
   };
 
   const del = (o: Order) => {
+    const linked = state.imputations.filter((i) => i.orderId === o.id);
     update((draft) => {
       draft.orders = draft.orders.filter((x) => x.id !== o.id);
+      if (linked.length) draft.imputations = draft.imputations.filter((i) => i.orderId !== o.id);
     });
     toast("Ordre supprimé.", "ok", {
       label: "Annuler",
       run: () =>
         update((draft) => {
           if (!draft.orders.some((x) => x.id === o.id)) draft.orders.push(o);
+          for (const i of linked) {
+            if (!draft.imputations.some((x) => x.id === i.id)) draft.imputations.push(i);
+          }
         }),
     });
   };
