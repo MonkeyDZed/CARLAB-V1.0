@@ -16,10 +16,6 @@ export function comm(o: Order): number {
   return 0;
 }
 
-/** Somme des parts apprentis déjà déduites des commissions d'un mécanicien. */
-export const mpart = (s: AppState, mechId: string): number =>
-  s.days.filter((d) => d.mechId === mechId).reduce((a, d) => a + (d.mechPart || 0), 0);
-
 /** Nombre de jours pointés d'un apprenti. */
 export const nDays = (s: AppState, apprId: string): number =>
   s.days.filter((d) => d.apprId === apprId).length;
@@ -34,16 +30,16 @@ export const paidTo = (s: AppState, k: "mechId" | "apprId", id: string): number 
 
 /**
  * Ce qu'on doit à une personne :
- * - mécanicien : commissions − parts apprentis − versements
- * - apprenti : salaire acquis − versements
- * Un reste négatif = la personne doit la différence.
+ * - mécanicien : commissions − versements (le mécanicien ne paie pas l'apprenti)
+ * - apprenti : salaire acquis − versements (payé à 100 % par l'atelier)
+ * Un reste négatif = la personne a reçu plus que dû (avance).
  */
 export function due(s: AppState, k: "mechId" | "apprId", id: string): number {
   if (k === "mechId") {
     const commissions = s.orders
       .filter((o) => o.mechId === id && isPaidLike(o))
       .reduce((a, o) => a + comm(o), 0);
-    return commissions - mpart(s, id) - paidTo(s, "mechId", id);
+    return commissions - paidTo(s, "mechId", id);
   }
   return wage(s, id) - paidTo(s, "apprId", id);
 }

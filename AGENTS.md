@@ -14,44 +14,33 @@ Single-file HTML application (`carlab-atelier.html`) with embedded CSS and JavaS
 ### Key Formulas
 - **`comm(o)`**: Commission per order = `(price * rate) / 100` (if Payé) or `(amountPaid * rate) / 100` (if Partiellement payé)
 - **`due(k,id)`**: What person owes
-  - Mechanic: `commissions - apprentice_parts_already_deducted - payouts_made`
-  - Apprentice: `wage_accumulated - payouts_received`
+  - Mechanic: `commissions - payouts_made` (the mechanic does NOT pay the apprentice)
+  - Apprentice: `wage_accumulated - payouts_received` (paid 100% by the workshop)
+
+**Règle métier (V2, confirmée par le gérant) :**
+- Le mécanicien est payé au **pourcentage** de ses ordres (`comm`).
+- L'apprenti est payé **à 100 % par l'atelier** (tarif journalier × jours pointés).
+- **Aucune retenue** sur la commission du mécanicien pour l'apprenti (l'ancienne règle « 50 % du tarif jour retenu au mécanicien » est supprimée).
+- Le champ `mechPart` reste dans le schéma pour la compatibilité des anciennes sauvegardes (JSON de `carlab-atelier.html`) mais est **ignoré dans tous les calculs**.
+- `mechId` sur un jour pointé = purement informatif (avec qui l'apprenti a travaillé).
 
 ### Cash KPIs
 ```
 Enc = sum(paid orders prices) + sum(partially paid amounts)
 Cm = commissions mécaniciens = sum(comm())
-Mp = parts mécaniciens vers apprentis = sum(daily_rate * 0.5 for each apprentice day)
-Sal = salaires apprentis = sum(apprentice daily rates)
+Sal = salaires apprentis = sum(apprentice daily rates)   // payés par l'atelier
 Payouts = total registered payouts (primes/montants versés mécano ou apprenti)
-Reste atelier = enc - cm + mp - sal - payouts
+Reste atelier = enc - cm - sal
 ```
 
-**Formule correcte :** `Reste atelier = enc - cm + mp - sal - payouts`
-- Revient à `enc - cm - (sal - mp) - payouts`
-- `sal - mp` = part du garage (50% du tarif jour), déjà déduite
-- `payouts` = primes et versements enregistrés dans l'onglet Trésorerie (mécano ou apprenti)
-- Exemple : ordre 20 000 DA, mécanicien 35%, apprenti 1 200 DA, payout = 0 → reste atelier 12 400 DA
+**Formule correcte :** `Reste atelier = enc - cm - sal`
+- `payouts` = versements enregistrés (mécano ou apprenti) : ils ne changent pas la marge de l'atelier, ils soldent les dettes déjà comptées dans `cm` et `sal` (utilisés dans `due()`). Ne PAS les retrancher du reste atelier (double comptage).
+- Exemple : ordre 20 000 DA, mécanicien 35 %, apprenti 1 200 DA/jour → `enc = 20000`, `cm = 7000`, `sal = 1200` → reste atelier **11 800 DA**.
 
 ### Apprentice Work Days
-- `days` record: `{rate: daily_rate, mechPart: daily_rate * 0.5, mechId: "assigned_mechanic"}`
-- 50% of apprentice's daily rate is auto-deducted from the assigned mechanic's commission
-- The workshop pays the apprentice directly
-
-### Partage des Recettes (Logique métier)
-Lorsqu'un apprenti travaille avec un mécanicien :
-
-1. **Part du mécanicien vers l'apprenti** (déduite de la commission) : 50% du tarif journalier de l'apprenti (`mechPart = rate * 0.5`)
-2. **Part du garage** : Les 50% restants sont prélevés du "Reste atelier" via la formule
-
-**Exemple concret** :
-- Apprenti tarif = 1000 DA/jour
-- Mécanicien commission ordre = 900 DA
-- Si apprenti travaille ce jour :
-  - `mechPart = 500 DA` (déduit de la commission mécanicien)
-  - Mécanicien reçoit : `900 - 500 = 400 DA`
-  - Apprenti reçoit : `1000 DA` (salaire complet)
-  - Garage paie : `500 DA` (la partie `sal - mechPart` dans la formule)
+- `days` record: `{rate: daily_rate, mechId: "mechanic he worked with"}` (plus legacy `mechPart`, ignored)
+- The workshop pays the apprentice's daily rate in full; no deduction from the mechanic.
+- Note: `carlab-atelier.html` (legacy) still contains the old 50 % split rule; it is the historical reference only.
 
 ## Data Model
 ```
@@ -59,7 +48,7 @@ mechanics:  {id, name, rate}          // % commission per order
 orders:     {id, date, plate, vehicle, client, type, price, mechId, rate, status, amountPaid}
 apprentices:{id, name, daily, mechId} // daily rate, optional assigned mechanician
 payouts:    {id, mechId?, apprId?, amount, date, note}   // payments made
-days:       {id, apprId, date, rate, mechId, mechPart}   // check-in records
+days:       {id, apprId, date, rate, mechId, mechPart}   // check-in records (mechPart legacy, ignoré)
 clients:    {id, name, phone}          // répertoire: auto-fed by orders, rename cascades into orders
 vehicles:   {id, plate, model, clientId} // répertoire: plate is the strong key
 ```

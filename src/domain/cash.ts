@@ -28,17 +28,15 @@ export interface CashKPIs {
   cm: number;
   /** Reste à encaisser (ordres non soldés). */
   pend: number;
-  /** Salaires apprentis. */
+  /** Salaires apprentis (payés à 100 % par l'atelier). */
   sal: number;
-  /** Part des apprentis payée par les mécaniciens. */
-  mp: number;
   /** Versements enregistrés sur la période. */
   payouts: number;
-  /** Reste pour l'atelier (formule actuelle du code : enc − cm + mp − sal). */
+  /** Reste pour l'atelier : enc − cm − sal. */
   resteAtelier: number;
 }
 
-/** KPI Trésorerie, portés à l'identique depuis vCash() du HTML. */
+/** KPI Trésorerie : reste atelier = encaissé − commissions mécaniciens − salaires apprentis. */
 export function cashKPIs(s: AppState, f: PeriodFilter, todayISO: string): CashKPIs {
   const inR = (d: string) => inRange(d, f, todayISO);
   const paid = s.orders.filter((o) => o.status === "Payé" && inR(ordDate(o)));
@@ -51,7 +49,6 @@ export function cashKPIs(s: AppState, f: PeriodFilter, todayISO: string): CashKP
     .filter((o) => o.status !== "Payé" && inR(ordDate(o)))
     .reduce((a, o) => a + (o.price - (o.amountPaid || 0)), 0);
   const sal = s.days.filter((d) => inR(d.date)).reduce((a, d) => a + d.rate, 0);
-  const mp = s.days.filter((d) => inR(d.date)).reduce((a, d) => a + (d.mechPart || 0), 0);
   const payouts = s.payouts.filter((p) => inR(p.date)).reduce((a, p) => a + p.amount, 0);
-  return { enc, cm, pend, sal, mp, payouts, resteAtelier: enc - cm + mp - sal };
+  return { enc, cm, pend, sal, payouts, resteAtelier: enc - cm - sal };
 }

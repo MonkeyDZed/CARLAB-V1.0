@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cashKPIs, inRange, type PeriodFilter } from "../../domain/cash";
-import { comm, due, mpart, nDays, paidTo, wage } from "../../domain/commission";
+import { comm, nDays, paidTo, wage } from "../../domain/commission";
 import { today } from "../../domain/dates";
 import { defaultIdGen } from "../../domain/registry";
 import type { Payout } from "../../domain/types";
@@ -101,8 +101,8 @@ export function CashPage() {
 
       <div className="kpis">
         <Kpi label="Encaissé (ordres payés)" value={fmt(k.enc)} />
-        <Kpi label="Commissions mécaniciens (après part apprentis)" value={fmt(k.cm - k.mp)} />
-        <Kpi label="Salaires apprentis" value={fmt(k.sal)} sub={`dont ${fmt(k.mp)} payés par les mécaniciens`} />
+        <Kpi label="Commissions mécaniciens" value={fmt(k.cm)} />
+        <Kpi label="Salaires apprentis" value={fmt(k.sal)} sub="payés par l'atelier" />
         <Kpi label="Reste pour l'atelier" value={fmt(k.resteAtelier)} big />
         <Kpi label="À encaisser (en cours / terminés)" value={fmt(k.pend)} />
       </div>
@@ -116,7 +116,6 @@ export function CashPage() {
                 <tr>
                   <th>Mécanicien</th>
                   <th className="n">Commission acquise</th>
-                  <th className="n">Part apprentis</th>
                   <th className="n">Déjà versé</th>
                   <th className="n">Reste à payer</th>
                   <th></th>
@@ -125,14 +124,12 @@ export function CashPage() {
               <tbody>
                 {state.mechanics.map((m) => {
                   const ac = state.orders.filter((o) => o.mechId === m.id && (o.status === "Payé" || o.status === "Partiellement payé")).reduce((a, o) => a + comm(o), 0);
-                  const pa = mpart(state, m.id);
                   const vs = paidTo(state, "mechId", m.id);
-                  const rest = ac - pa - vs;
+                  const rest = ac - vs;
                   return (
                     <tr key={m.id}>
                       <td>{m.name}</td>
                       <td className="n">{fmt(ac)}</td>
-                      <td className="n">{pa ? "− " + fmt(pa) : fmt(0)}</td>
                       <td className="n">{fmt(vs)}</td>
                       <td className={`n ${rest > 0 ? "wa" : "ok"}`}><b>{fmt(rest)}</b></td>
                       <td className="n">
@@ -149,8 +146,8 @@ export function CashPage() {
             </table>
           </div>
           <p className="mu">
-            Reste à payer = commission acquise − part apprentis − déjà versé. Un reste négatif veut dire que la part
-            apprentis dépasse sa commission : il te doit la différence.
+            Reste à payer = commission acquise − déjà versé. Le mécanicien ne paie pas l'apprenti : un reste négatif
+            signifie simplement qu'il a reçu une avance.
           </p>
         </>
       ) : (

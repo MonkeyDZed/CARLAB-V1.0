@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { today } from "../../domain/dates";
 import { defaultIdGen } from "../../domain/registry";
-import { SPLIT } from "../../domain/types";
 import { Button, Card, Field } from "../components/ui";
 import { fmt } from "../format";
 import { useStore } from "../store";
@@ -109,7 +108,8 @@ export function TeamPage() {
       if (!a) return;
       const mid = mechChoice === "default" ? a.mechId || "" : mechChoice;
       const m2 = draft.mechanics.some((m) => m.id === mid) ? mid : "";
-      draft.days.push({ id: defaultIdGen(), apprId, date, rate: a.daily, mechId: m2, mechPart: m2 ? a.daily * SPLIT : 0 });
+      // mechId = information (avec qui l'apprenti a travaillé) ; l'atelier paie 100 % du salaire.
+      draft.days.push({ id: defaultIdGen(), apprId, date, rate: a.daily, mechId: m2, mechPart: 0 });
     });
   };
 
@@ -245,8 +245,8 @@ export function TeamPage() {
             </table>
           </div>
           <p className="mu">
-            Le tarif est figé sur chaque journée pointée. À chaque journée, la moitié du tarif est retirée de la commission du
-            mécanicien associé et l'autre moitié reste à la charge de l'atelier.
+            Le tarif est figé sur chaque journée pointée. L'atelier paie la totalité du salaire de l'apprenti : le
+            mécanicien n'en prend aucune part (le champ « Travaille avec » est purement informatif).
           </p>
 
           <Card title="Pointer une autre journée">
@@ -263,7 +263,7 @@ export function TeamPage() {
               <Field label="Date">
                 <input type="date" value={dDate} onChange={(e) => setDDate(e.target.value)} />
               </Field>
-              <Field label="Avec le mécanicien">
+              <Field label="Avec le mécanicien (info)">
                 <select value={dMech} onChange={(e) => setDMech(e.target.value)}>
                   <option value="default">Celui de l'apprenti</option>
                   {state.mechanics.map((m) => (
@@ -289,9 +289,8 @@ export function TeamPage() {
                     <tr>
                       <th>Date</th>
                       <th>Apprenti</th>
-                      <th>Mécanicien</th>
+                      <th>Avec le mécanicien</th>
                       <th className="n">Tarif</th>
-                      <th className="n">Part du mécanicien</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -302,7 +301,6 @@ export function TeamPage() {
                         <td>{apprName(d.apprId)}</td>
                         <td>{d.mechId ? mechName(d.mechId) : "–"}</td>
                         <td className="n">{fmt(d.rate)}</td>
-                        <td className="n">{fmt(d.mechPart)}</td>
                         <td className="n">
                           <button className="lnk" onClick={() => delDay(d.id)}>
                             Supprimer

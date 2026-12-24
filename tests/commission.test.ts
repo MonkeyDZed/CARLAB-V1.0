@@ -23,7 +23,7 @@ const day = (over: Partial<Day> = {}): Day => ({
   date: "2026-12-01",
   rate: 1000,
   mechId: "m1",
-  mechPart: 500,
+  mechPart: 0,
   ...over,
 });
 
@@ -55,32 +55,30 @@ describe("comm()", () => {
 });
 
 describe("due() mécanicien", () => {
-  it("commissions − parts apprentis − versements", () => {
+  it("commissions − versements", () => {
     const s = emptyState();
     s.orders = [order()]; // commission 7000
-    s.days = [day({ mechPart: 500 })];
     s.payouts = [payout({ mechId: "m1", amount: 1000 })];
-    expect(due(s, "mechId", "m1")).toBe(7000 - 500 - 1000);
+    expect(due(s, "mechId", "m1")).toBe(6000);
   });
 
-  it("exemple partage AGENTS.md : commission 900, apprenti 1000/j → reste 400 au mécanicien", () => {
+  it("le mécanicien ne paie pas l'apprenti : une ancienne part apprenti (mechPart) est ignorée", () => {
     const s = emptyState();
-    s.orders = [order({ price: 2571.428571, rate: 35, status: "Payé" })]; // ~900 de commission
-    s.days = [day({ rate: 1000, mechPart: 500 })];
-    const commissions = 2571.428571 * 0.35;
-    expect(due(s, "mechId", "m1")).toBeCloseTo(commissions - 500, 5);
+    s.orders = [order({ price: 9000, rate: 10, status: "Payé" })]; // 900 de commission
+    s.days = [day({ rate: 1000, mechPart: 500 })]; // ancienne donnée : ne doit rien changer
+    expect(due(s, "mechId", "m1")).toBe(900);
   });
 
-  it("un reste négatif signifie que le mécanicien doit la différence", () => {
+  it("un reste négatif signifie que le mécanicien a reçu une avance", () => {
     const s = emptyState();
     s.orders = [order({ price: 2000, rate: 35, status: "Payé" })]; // 700
-    s.days = [day({ mechPart: 500 }), day({ id: "d2", mechPart: 500 })]; // 1000
+    s.payouts = [payout({ mechId: "m1", amount: 1000 })];
     expect(due(s, "mechId", "m1")).toBe(-300);
   });
 });
 
 describe("due() apprenti", () => {
-  it("salaire acquis − versements (peut être négatif)", () => {
+  it("salaire acquis − versements (payé à 100 % par l'atelier)", () => {
     const s = emptyState();
     s.days = [day({ rate: 1000 }), day({ id: "d2", rate: 1200 })];
     s.payouts = [payout({ apprId: "a1", amount: 3000 })];

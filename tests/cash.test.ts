@@ -25,7 +25,7 @@ const day = (over: Partial<Day> = {}): Day => ({
   date: "2026-12-01",
   rate: 1200,
   mechId: "m1",
-  mechPart: 600,
+  mechPart: 0,
   ...over,
 });
 
@@ -38,16 +38,24 @@ const payout = (over: Partial<Payout> = {}): Payout => ({
 });
 
 describe("cashKPIs()", () => {
-  it("exemple AGENTS.md : ordre 20 000 DA, mécanicien 35 %, apprenti 1 200 DA → reste atelier 12 400 DA", () => {
+  it("règle métier : reste atelier = enc − cm − sal (l'apprenti est payé à 100 % par l'atelier)", () => {
     const s = emptyState();
-    s.orders = [order()];
-    s.days = [day()];
+    s.orders = [order()]; // 20 000 DA, mécano 35 % → cm = 7 000
+    s.days = [day()]; // apprenti 1 200 DA/jour, payé par l'atelier → sal = 1 200
     const k = cashKPIs(s, {}, TODAY);
     expect(k.enc).toBe(20000);
     expect(k.cm).toBe(7000);
-    expect(k.mp).toBe(600);
     expect(k.sal).toBe(1200);
-    expect(k.resteAtelier).toBe(12400);
+    expect(k.resteAtelier).toBe(20000 - 7000 - 1200); // 11 800 DA
+  });
+
+  it("une ancienne part apprenti (mechPart) stockée dans les jours est ignorée", () => {
+    const s = emptyState();
+    s.orders = [order()];
+    s.days = [day({ mechPart: 600 })]; // ancienne donnée : sans effet
+    const k = cashKPIs(s, {}, TODAY);
+    expect(k.resteAtelier).toBe(11800);
+    expect("mp" in k).toBe(false);
   });
 
   it("acompte d'un ordre partiel : encaissé et commission au prorata", () => {
@@ -57,6 +65,7 @@ describe("cashKPIs()", () => {
     expect(k.enc).toBe(8000);
     expect(k.cm).toBe(2800);
     expect(k.pend).toBe(12000);
+    expect(k.resteAtelier).toBe(8000 - 2800);
   });
 
   it("reste à encaisser : ordres non soldés (En cours, Terminé, partiels)", () => {
@@ -69,14 +78,14 @@ describe("cashKPIs()", () => {
     expect(cashKPIs(s, {}, TODAY).pend).toBe(5000 + 3000 + 12000);
   });
 
-  it("les versements (payouts) sont comptés mais PAS déduits du reste atelier (comportement actuel du code)", () => {
+  it("les versements (payouts) sont comptés mais ne changent pas la marge reste atelier", () => {
     const s = emptyState();
     s.orders = [order()];
     s.days = [day()];
     s.payouts = [payout({ amount: 1000 })];
     const k = cashKPIs(s, {}, TODAY);
     expect(k.payouts).toBe(1000);
-    expect(k.resteAtelier).toBe(12400); // enc − cm + mp − sal, comme dans vCash()
+    expect(k.resteAtelier).toBe(11800); // enc − cm − sal
   });
 
   it("filtre par période appliqué aux dates (jours, versements, ordres)", () => {

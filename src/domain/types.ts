@@ -6,9 +6,6 @@
 export const STATUSES = ["En cours", "Terminé", "Payé", "Partiellement payé"] as const;
 export type OrderStatus = (typeof STATUSES)[number];
 
-/** Part du tarif journalier apprenti retirée au mécanicien associé. */
-export const SPLIT = 0.5;
-
 /** Version du schéma de données (ne jamais reset les données utilisateur). */
 export const DATA_VERSION = "3";
 
@@ -58,7 +55,13 @@ export interface Day {
   apprId: string;
   date: string;
   rate: number;
+  /** Mécanicien avec qui l'apprenti a travaillé (information seulement, sans effet sur la paie). */
   mechId: string;
+  /**
+   * @deprecated Ancienne part mécanico-apprentie (50 % du tarif jour).
+   * Conservée pour la compatibilité des sauvegardes, mais IGNORÉE dans tous les calculs :
+   * l'apprenti est payé à 100 % par l'atelier.
+   */
   mechPart: number;
 }
 
