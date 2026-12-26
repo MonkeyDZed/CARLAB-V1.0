@@ -1,7 +1,7 @@
 // Service worker CARLAB Atelier.
 // Rôle : rendre l'app installable et servir le shell statique hors ligne.
 // IMPORTANT : ne met JAMAIS en cache /api/* (la base SQLite reste la seule source de vérité).
-const CACHE = "carlab-static-v1";
+const CACHE = "carlab-static-__CACHE_VERSION__";
 const PRECACHE = [
   "/",
   "/index.html",

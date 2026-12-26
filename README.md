@@ -32,6 +32,18 @@ Hono sert désormais **tout sur un seul port** : l'API `/api/*`, le front constr
 - Dans Chrome/Edge, l'app propose de l'**installer** (icône d'installation dans la barre d'adresse) : fenêtre dédiée, icône menu Démarrer.
 - `npm run preview` reste disponible pour prévisualiser `dist/` seul via Vite.
 
+### Service Windows (exploitation)
+
+Pour un fonctionnement permanent sur un poste Windows, l'application peut être installée comme **service Windows** avec `node.exe` embarqué (aucun dépôt ni `npm install` sur le poste cible) :
+
+```powershell
+npm run package        # → release\CARLAB-Atelier\ (ou npm run package:zip)
+# Sur le poste cible, en PowerShell administrateur, depuis le dossier du paquet :
+.\install-service.ps1
+```
+
+Le paquet contient `node.exe`, `server.mjs` (serveur compilé), `dist/`, les scripts d'installation/désinstallation/gestion et la documentation. Le service tourne sous `LocalSystem`, stocke ses données dans `C:\ProgramData\CARLAB-Atelier\` (reprise automatique des données existantes de `%LOCALAPPDATA%\CARLAB-Atelier\`) et ses logs dans `logs\`. Détails, mise à jour, dépannage : **[`docs/SERVICE-WINDOWS.md`](docs/SERVICE-WINDOWS.md)**.
+
 > Sur un autre appareil du réseau local, la PWA nécessiterait HTTPS et une authentification : non inclus pour l'instant (voir « Suite »).
 
 ## Données et sauvegardes
@@ -88,8 +100,11 @@ Surcharges utiles :
 |---|---|
 | `npm run dev` | Vite (5173) + API en watch (3001) |
 | `npm run dev:web` / `npm run dev:api` | Front seul / API seule |
-| `npm run build` | `tsc --noEmit` + `vite build` → `dist/` |
+| `npm run build` | `tsc --noEmit` + `vite build` → `dist/` + estampillage de `dist/sw.js` |
 | `npm start` | Serveur Hono : API + `dist/` + sauvegardes auto |
+| `npm run build:server` | Compile `server/index.ts` en `dist-server/server.mjs` (esbuild) |
+| `npm run package` | Build complet + paquet Windows autonome `release/CARLAB-Atelier/` |
+| `npm run package:zip` | Idem + archive `release/CARLAB-Atelier-<version>-win-x64.zip` |
 | `npm run preview` | `vite preview` |
 | `npm run import -- <fichier.json>` | Importe une sauvegarde JSON dans SQLite |
 | `npm test` | Vitest (domaine, SQLite, API, sauvegardes, verrou, chemins) |
@@ -109,16 +124,20 @@ server/         Hono + SQLite
   lock.ts       verrou d'instance unique
   import.ts     import JSON en ligne de commande
 public/         manifest PWA, service worker, icônes
+scripts/        build-server, stamp-sw, package-release, generate-icons, service/ (WinSW + PowerShell)
+docs/           SERVICE-WINDOWS.md, NEXT_SESSION_PROMPT.md
 tests/          Vitest
 ```
 
 ## Point de vigilance PWA
 
-Le service worker (`public/sw.js`) ne met **jamais** `/api/*` en cache : seuls les fichiers statiques sont mis en cache. Les navigations sont network-first pour toujours charger le dernier `index.html`. Si vous changez la liste de précache, incrémentez `CACHE` (`carlab-static-v2`).
+Le service worker (`public/sw.js`) ne met **jamais** `/api/*` en cache : seuls les fichiers statiques sont mis en cache. Les navigations sont network-first pour toujours charger le dernier `index.html`, et `install`/`activate` utilisent `skipWaiting()` + `clients.claim()` pour prendre la main rapidement.
+
+L'identifiant de cache (`CACHE = "carlab-static-…"`) est **estampillé automatiquement** par `npm run build` (`scripts/stamp-sw.mjs`) : il est dérivé d'un hash du contenu de `dist/`. Chaque nouveau build crée donc un nouveau cache et supprime l'ancien à l'activation. En développement (`npm run dev`), le service worker n'est pas enregistré.
 
 ## Suite
 
-- Service Windows (démarrage auto, redémarrage en cas de crash, logs) via NSSM/WinSW ou équivalent.
-- Installation/désinstallation guidée + sauvegarde/restauration de la base.
+- Raccourci/icône PWA ou raccourci navigateur créés automatiquement par l'installateur.
+- Installation guidée / vérification des prérequis renforcée.
 - Option LAN (auth + HTTPS) ultérieure.
 - Signature de code / mise à jour automatique si distribution externe.

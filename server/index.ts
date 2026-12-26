@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { normalizeImport } from "../src/domain/migrate";
 import { backfillFromOrders } from "../src/domain/registry";
 import { SEED_DATA } from "../src/domain/seed";
@@ -62,7 +63,10 @@ safeBackup("démarrage");
 const backupTimer = setInterval(() => safeBackup("périodique"), 6 * 60 * 60 * 1000);
 backupTimer.unref?.();
 
-const staticDir = resolve("dist");
+// `dist/` à côté du serveur compilé (release Windows) ou à la racine du dépôt (tsx server/index.ts).
+const here = dirname(fileURLToPath(import.meta.url));
+const staticCandidates = [resolve("dist"), resolve(here, "dist"), resolve(here, "..", "dist")];
+const staticDir = staticCandidates.find((d) => existsSync(join(d, "index.html"))) ?? staticCandidates[0];
 const app = createApp(db, {
   backupsDir,
   staticDir: existsSync(join(staticDir, "index.html")) ? staticDir : undefined,
