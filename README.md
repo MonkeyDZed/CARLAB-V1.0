@@ -7,6 +7,8 @@ Application de gestion d'atelier garage (mono-PC) : ordres de réparation, histo
 - **Base** : SQLite natif Node (`node:sqlite`), mode WAL.
 - **PWA** : installable depuis Chrome/Edge (manifest + service worker limité aux fichiers statiques, jamais à `/api/*`).
 
+Version stable actuelle : **1.0.0** (web app locale mono-PC + service Windows).
+
 ## Démarrage en développement
 
 Prérequis : **Node.js 24+** (pour `node:sqlite`).

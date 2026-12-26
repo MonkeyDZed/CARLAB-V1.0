@@ -5,7 +5,7 @@ Tu reprends le développement de **CARLAB Atelier** dans `C:\Users\Pc Bridge\Dow
 ## Contexte du projet
 
 - Application de gestion d'atelier garage, **web app locale mono-PC** : React 19 + TypeScript + Vite 8 + Tailwind v4 + Chart.js côté front ; Hono 5 + `@hono/node-server` + SQLite natif Node (`node:sqlite`) côté serveur.
-- Prérequis runtime : **Node.js 24+**. Version actuelle : `0.3.0`.
+- Prérequis runtime : **Node.js 24+**. Version actuelle : **`1.0.0`** (première version stable, service Windows installé et vérifié).
 - Règles métier importantes (ne pas casser) :
   - Mécanicien payé au pourcentage de ses ordres (`comm`), apprenti payé 100 % par l'atelier, aucune retenue (`mechPart` ignoré, `@deprecated`).
   - `reste atelier = encaissé − commissions − salaires`.
@@ -30,6 +30,12 @@ Tu reprends le développement de **CARLAB Atelier** dans `C:\Users\Pc Bridge\Dow
 - **PWA / cache** : `dist/sw.js` estampillé par `scripts/stamp-sw.mjs` (hash du contenu de `dist/`), plus besoin d'incrémenter `CACHE` à la main.
 - `server/index.ts` résout `dist/` à côté du serveur compilé (indépendamment du cwd).
 - Tests : **10 fichiers, 80/80 verts**.
+
+### 1.0.0 — validation de la version stable
+
+- `package.json` en `1.0.0`, paquet `release/CARLAB-Atelier-1.0.0-win-x64.zip`, tag git `v1.0.0`.
+- Service Windows `CARLAB-Atelier` installé et testé sur le poste : `Running`, démarrage `Automatic`, compte `LocalSystem`, données dans `C:\ProgramData\CARLAB-Atelier`, 83 ordres repris, sauvegarde de démarrage créée, PWA active (`sw: activated`, zéro erreur console).
+- Périmètre 1.0 : web app locale mono-PC, mono-utilisateur, mono-onglet.
 
 ## Backlog prioritaire pour la suite
 
